@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+# Honey Trap - Menu-driven cinematic demo (NON-MALICIOUS)
+# Use for classroom/demo only. No real scanning or credential collection performed.
+
+import os
+import sys
+import time
+import random
+
+# ---------------- Config (change if chahen) ----------------
+cfg = {
+    "PROJECT_NAME": "Honey Trap - Classroom Demo",
+    "SPEED": 0.02,       # typing base speed (lower = faster)
+    "RAIN_DENSITY": 0.06,
+    "WIDTH": 80,
+    "HEIGHT": 20
+}
+# ----------------------------------------------------------
+
+ESC = "\033["
+RESET = ESC + "0m"
+BOLD = ESC + "1m"
+GREEN = ESC + "32m"
+CYAN = ESC + "36m"
+MAG = ESC + "35m"
+YEL = ESC + "33m"
+RED = ESC + "31m"
+
+def clear():
+    os.system("clear" if os.name != "nt" else "cls")
+
+def typewrite(text, speed=None, newline=True, color=""):
+    if speed is None:
+        speed = cfg["SPEED"]
+    for ch in text:
+        sys.stdout.write(color + ch + RESET)
+        sys.stdout.flush()
+        time.sleep(speed * random.uniform(0.6,1.4))
+    if newline:
+        sys.stdout.write("\n")
+        sys.stdout.flush()
+
+def spinner(duration=2, prefix="", color=CYAN):
+    chars = "|/-\\"
+    end = time.time() + duration
+    i = 0
+    while time.time() < end:
+        sys.stdout.write(f"\r{color}{prefix} {chars[i % len(chars)]}{RESET}")
+        sys.stdout.flush()
+        time.sleep(0.08)
+        i += 1
+    sys.stdout.write("\r" + " " * (len(prefix)+6) + "\r")
+    sys.stdout.flush()
+
+def progress_bar(total=30, color=GREEN, prefix="Progress"):
+    for i in range(total + 1):
+        filled = int((i/total) * 30)
+        bar = "[" + "#" * filled + " " * (30 - filled) + "]"
+        pct = int((i/total) * 100)
+        sys.stdout.write(f"\r{color}{prefix} {bar} {pct}%{RESET}")
+        sys.stdout.flush()
+        time.sleep(0.03 + random.random()*0.03)
+    sys.stdout.write("\n")
+
+def matrix_rain(seconds=4):
+    cols = cfg["WIDTH"]
+    drops = [0] * cols
+    start = time.time()
+    while time.time() - start < seconds:
+        line = ""
+        for i in range(cols):
+            if random.random() < cfg["RAIN_DENSITY"]:
+                drops[i] = 1
+            if drops[i] > 0:
+                ch = chr(random.randint(33,126))
+                line += GREEN + ch + RESET
+                drops[i] += 1
+                if drops[i] > random.randint(3, cfg["HEIGHT"]):
+                    drops[i] = 0
+            else:
+                line += " "
+        print(line)
+        time.sleep(0.06)
+    time.sleep(0.3)
+
+def fake_logs(count=12):
+    for i in range(count):
+        ts = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        ip = f"{random.randint(10,223)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
+        verb = random.choice(["AUTH", "CONNECT", "READ", "WRITE", "QUERY", "SYNC"])
+        obj = random.choice(["/etc/passwd", "/var/www/index.html", "user-db", "session-store", "cfg.json"])
+        msg = f"{ts} | {ip} | {verb} | {obj} | status={random.choice(['OK','200','403','404','500','AUTH_FAIL'])}"
+        typewrite(msg, speed=cfg["SPEED"]/3, color=CYAN)
+    time.sleep(0.4)
+
+# ---------- Scenes ----------
+def cinematic_intro():
+    clear()
+    typewrite("="*cfg["WIDTH"], speed=0.001, color=YEL)
+    typewrite(f"{BOLD}{MAG}{cfg['PROJECT_NAME']}{RESET}".center(cfg["WIDTH"]), speed=0.002)
+    typewrite("="*cfg["WIDTH"], speed=0.001, color=YEL)
+    typewrite("\nInitialising modules:", color=CYAN)
+    spinner(1.0, prefix="Loading kernel hooks..")
+    spinner(0.8, prefix="Mounting decoy environment..")
+    spinner(1.4, prefix="Spawning honey processes..")
+    progress_bar(40, color=GREEN, prefix="Setting traps")
+    typewrite("\nEnvironment ready. Visual feed starting...\n", color=YEL)
+    time.sleep(0.6)
+    input("Press Enter to return to menu...")
+
+def breach_scene():
+    clear()
+    typewrite(">> Cinematic Breach Scene <<\n", color=MAG)
+    typewrite("Connecting to decoy interface...", color=CYAN)
+    spinner(1.2)
+    typewrite("[connected]", color=GREEN)
+    typewrite("Detected suspicious activity from remote host 198.51.100.23", color=YEL)
+    fake_logs(6)
+    typewrite("Fingerprinting and session capture...", color=CYAN)
+    spinner(1.2, prefix="Fingerprinting")
+    typewrite("Threat Level: MEDIUM", color=YEL)
+    matrix_rain(seconds=3)
+    typewrite(RED + BOLD + "!!! ALERT: Honeypot capture event !!!" + RESET, speed=0.003)
+    spinner(1.4, prefix="Capturing session")
+    typewrite("Session snapshot saved: /decoy/snapshots/session-" + str(random.randint(1000,9999)) + ".snap", color=YEL)
+    progress_bar(30, color=RED, prefix="Encrypting snapshot")
+    typewrite("Snapshot sealed. Operator notified.", color=GREEN)
+    time.sleep(0.6)
+    input("\nPress Enter to return to menu...")
+
+def decoy_dashboard():
+    clear()
+    typewrite(">> Decoy Dashboard <<\n", color=MAG)
+    services = ["httpd", "ssh", "ftp", "smtp", "db", "vpn", "api-gateway"]
+    for s in services:
+        state = random.choice(["online","online","online","degraded"])
+        typewrite(f"{s.ljust(12)} : status = {state}", color=CYAN)
+        time.sleep(0.12)
+    typewrite("\nActive sessions:", color=YEL)
+    for i in range(4):
+        ip = f"{random.randint(10,223)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(1,254)}"
+        user = random.choice(["anon","guest","probe","crawler","unknown"])
+        dur = f"{random.randint(1,59)}m"
+        typewrite(f"  {ip}  user={user}  duration={dur}", color=CYAN)
+        time.sleep(0.12)
+    typewrite("\nLogs tail:", color=MAG)
+    fake_logs(5)
+    input("\nPress Enter to return to menu...")
+
+def cinematic_montage():
+    clear()
+    typewrite(">> Cinematic Montage <<", color=MAG)
+    for i in range(3):
+        matrix_rain(seconds=2)
+        fake_logs(3)
+        spinner(0.8, prefix="Analyzing")
+    typewrite("\nMontage complete.", color=GREEN)
+    input("\nPress Enter to return to menu...")
+
+# ---------- Settings UI ----------
+def show_settings():
+    clear()
+    typewrite(">> Settings <<\n", color=MAG)
+    typewrite(f"1) PROJECT_NAME : {cfg['PROJECT_NAME']}")
+    typewrite(f"2) SPEED        : {cfg['SPEED']} (lower = faster)")
+    typewrite(f"3) RAIN_DENSITY : {cfg['RAIN_DENSITY']}")
+    typewrite(f"4) WIDTH        : {cfg['WIDTH']}")
+    typewrite(f"5) HEIGHT       : {cfg['HEIGHT']}")
+    typewrite("6) Reset to defaults")
+    typewrite("0) Back to menu")
+    choice = input("\nSelect option to change (number): ").strip()
+    if choice == "1":
+        cfg['PROJECT_NAME'] = input("Enter new project name: ").strip() or cfg['PROJECT_NAME']
+    elif choice == "2":
+        try:
+            v = float(input("Enter SPEED (e.g., 0.02): ").strip())
+            cfg['SPEED'] = max(0.001, v)
+        except:
+            print("Invalid value.")
+            time.sleep(0.6)
+    elif choice == "3":
+        try:
+            v = float(input("Enter RAIN_DENSITY (0.0 - 0.2): ").strip())
+            cfg['RAIN_DENSITY'] = min(max(0.0, v), 0.5)
+        except:
+            print("Invalid value.")
+            time.sleep(0.6)
+    elif choice == "4":
+        try:
+            v = int(input("Enter WIDTH (min 40): ").strip())
+            cfg['WIDTH'] = max(40, v)
+        except:
+            print("Invalid value.")
+            time.sleep(0.6)
+    elif choice == "5":
+        try:
+            v = int(input("Enter HEIGHT (min 8): ").strip())
+            cfg['HEIGHT'] = max(8, v)
+        except:
+            print("Invalid value.")
+            time.sleep(0.6)
+    elif choice == "6":
+        cfg.update({
+            "PROJECT_NAME": "Honey Trap - Classroom Demo",
+            "SPEED": 0.02,
+            "RAIN_DENSITY": 0.06,
+            "WIDTH": 80,
+            "HEIGHT": 20
+        })
+        print("Defaults restored.")
+        time.sleep(0.6)
+    # any other -> back
+    return
+
+# ---------- Footer / help ----------
+def show_help():
+    clear()
+    typewrite(">> Help & Notes <<\n", color=MAG)
+    typewrite("- Ye demo sirf visual/filmi effects ke liye hai. Koi real hacking ya scanning nahi karta.")
+    typewrite("- Use only for classroom/demo and on systems you own.")
+    typewrite("- Customize settings to change speed / width for better display on your Termux.")
+    input("\nPress Enter to return to menu...")
+
+# ---------- Main menu ----------
+def main_menu():
+    while True:
+        clear()
+        typewrite("="*cfg["WIDTH"], speed=0.001, color=YEL)
+        typewrite(f"{BOLD}{cfg['PROJECT_NAME']}{RESET}".center(cfg["WIDTH"]), speed=0.002)
+        typewrite("="*cfg["WIDTH"], speed=0.001, color=YEL)
+        print()
+        typewrite("1) Intro (cinematic)", color=CYAN)
+        typewrite("2) Breach Scene (drama)", color=CYAN)
+        typewrite("3) Decoy Dashboard", color=CYAN)
+        typewrite("4) Cinematic Montage", color=CYAN)
+        typewrite("5) Settings (change speed/size)", color=CYAN)
+        typewrite("6) Help / Notes", color=CYAN)
+        typewrite("0) Exit", color=RED)
+        choice = input("\nSelect option: ").strip()
+        if choice == "1":
+            cinematic_intro()
+        elif choice == "2":
+            breach_scene()
+        elif choice == "3":
+            decoy_dashboard()
+        elif choice == "4":
+            cinematic_montage()
+        elif choice == "5":
+            show_settings()
+        elif choice == "6":
+            show_help()
+        elif choice == "0":
+            clear()
+            print("Exiting Honey Trap demo. Respect law & privacy. Bye!")
+            time.sleep(0.6)
+            break
+        else:
+            print("Invalid choice.")
+            time.sleep(0.6)
+
+if __name__ == "__main__":
+    try:
+        main_menu()
+    except KeyboardInterrupt:
+        clear()
+        print("\nInterrupted. Exiting.")
